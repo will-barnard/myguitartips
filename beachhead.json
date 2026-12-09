@@ -1,0 +1,7 @@
+{
+  "public_service": "frontend",
+  "public_port": 80,
+  "health_check": "/healthz",
+  "stateful_services": ["postgres"],
+  "always_on_services": ["backend", "worker"]
+}

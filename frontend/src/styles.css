@@ -1,0 +1,153 @@
+/* My Guitar Tips — style guide from Evan's design doc.
+   Main: cyan #9fccd1, off-white #e9e6e1, black. Accents: green #77c395,
+   yellow #ead481, pink #e18f9b. Each book has a color (Triads yellow,
+   Boosters green, Fingerpicking cyan/"blue").
+   Type: the logo stays in ITC Eras (as an image — the font isn't licensed
+   for web use); headings use Kanit, body Rosario, both self-hosted.
+   The look borrows from Evan's header mock: chunky black outlines and a
+   hard offset shadow, like stickers. Every color here is light, so text
+   on them is always black (white on cyan fails contrast). */
+
+@import '@fontsource/kanit/latin-400.css';
+@import '@fontsource/kanit/latin-500.css';
+@import '@fontsource/kanit/latin-600.css';
+@import '@fontsource/rosario/latin-400.css';
+@import '@fontsource/rosario/latin-400-italic.css';
+@import '@fontsource/rosario/latin-600.css';
+
+:root {
+  --cyan: #9fccd1;
+  --paper: #e9e6e1;
+  --ink: #000;
+  --green: #77c395;
+  --yellow: #ead481;
+  --pink: #e18f9b;
+  --white: #fff;
+  --muted: #4a4a4a;
+  --line: 2px solid var(--ink);
+  --shadow: 3px 3px 0 var(--ink);
+  --shadow-lg: 5px 5px 0 var(--ink);
+  --radius: 10px;
+  --font-head: 'Kanit', system-ui, sans-serif;
+  --font-body: 'Rosario', system-ui, sans-serif;
+  --accent: var(--cyan); /* overridden per course via [data-accent] */
+  --max: 1080px;
+}
+
+[data-accent='cyan'] { --accent: var(--cyan); }
+[data-accent='green'] { --accent: var(--green); }
+[data-accent='yellow'] { --accent: var(--yellow); }
+[data-accent='pink'] { --accent: var(--pink); }
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 17px;
+  line-height: 1.6;
+}
+h1, h2, h3, h4 { font-family: var(--font-head); font-weight: 500; line-height: 1.15; margin: 0 0 0.5em; }
+h1 { font-size: clamp(2rem, 5vw, 3.1rem); }
+h2 { font-size: clamp(1.5rem, 3.2vw, 2rem); }
+h3 { font-size: 1.25rem; }
+p { margin: 0 0 1em; }
+a { color: inherit; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+a:hover { text-decoration-color: var(--pink); }
+img, video { max-width: 100%; display: block; }
+:focus-visible { outline: 3px solid var(--pink); outline-offset: 2px; }
+
+.wrap { max-width: var(--max); margin: 0 auto; padding: 0 20px; }
+.stack > * + * { margin-top: 1rem; }
+.row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.spacer { flex: 1; }
+.muted { color: var(--muted); }
+.small { font-size: 0.875rem; }
+.center { text-align: center; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ── Sticker primitives ─────────────────────────────────────────────── */
+.card {
+  background: var(--white);
+  border: var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 20px;
+}
+.card.accent { background: var(--accent); }
+.chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  border: var(--line); border-radius: 999px; padding: 1px 10px;
+  font-family: var(--font-head); font-size: 0.8rem; background: var(--white);
+}
+.chip.accent { background: var(--accent); }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  font: 500 1rem/1 var(--font-head);
+  padding: 12px 18px;
+  border: var(--line); border-radius: var(--radius);
+  background: var(--white); color: var(--ink);
+  box-shadow: var(--shadow);
+  cursor: pointer; text-decoration: none;
+  transition: transform 0.06s, box-shadow 0.06s;
+  min-height: 44px; /* thumb-sized: people tap these with a guitar on their lap */
+}
+.btn:hover { background: #f7f5f2; }
+.btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+.btn.primary { background: var(--accent); }
+.btn.ink { background: var(--ink); color: var(--white); }
+.btn.small { padding: 6px 10px; min-height: 34px; font-size: 0.875rem; box-shadow: 2px 2px 0 var(--ink); }
+.btn.ghost { box-shadow: none; border-color: transparent; background: transparent; }
+.btn.ghost:hover { border-color: var(--ink); }
+.btn.danger { background: var(--pink); }
+.btn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; box-shadow: var(--shadow); }
+.btn.on { background: var(--ink); color: var(--white); }
+
+.icon-btn {
+  width: 46px; height: 46px; padding: 0;
+  display: inline-grid; place-items: center;
+  border: var(--line); border-radius: 10px; background: var(--paper); box-shadow: var(--shadow); cursor: pointer;
+}
+.icon-btn svg { width: 24px; height: 24px; }
+
+/* ── Forms ──────────────────────────────────────────────────────────── */
+label { display: block; font-family: var(--font-head); font-size: 0.95rem; margin-bottom: 4px; }
+.field { margin-bottom: 14px; }
+.hint { font-size: 0.85rem; color: var(--muted); margin-top: 4px; }
+input[type='text'], input[type='email'], input[type='password'], input[type='number'], input[type='search'], textarea, select {
+  width: 100%;
+  font: inherit;
+  padding: 10px 12px;
+  border: var(--line);
+  border-radius: 8px;
+  background: var(--white);
+  min-height: 44px;
+}
+textarea { min-height: 110px; resize: vertical; }
+input[type='checkbox'] { width: 18px; height: 18px; accent-color: var(--ink); vertical-align: middle; }
+.check { display: flex; gap: 8px; align-items: center; font-family: var(--font-body); font-size: 1rem; }
+
+.alert { border: var(--line); border-radius: 8px; padding: 10px 14px; background: var(--white); margin-bottom: 14px; }
+.alert.error { background: #f6d3d8; }
+.alert.ok { background: #d5eedf; }
+.alert.warn { background: #f6edc8; }
+
+/* ── Tables (admin) ─────────────────────────────────────────────────── */
+table.grid { width: 100%; border-collapse: collapse; background: var(--white); border: var(--line); }
+table.grid th, table.grid td { padding: 8px 10px; border-bottom: 1px solid #ccc; text-align: left; vertical-align: top; }
+table.grid th { font-family: var(--font-head); font-weight: 500; background: var(--paper); }
+
+/* ── Rich text output ───────────────────────────────────────────────── */
+.prose h2, .prose h3, .prose h4 { margin-top: 1.2em; }
+.prose ul, .prose ol { padding-left: 1.4em; margin: 0 0 1em; }
+.prose blockquote { margin: 0 0 1em; padding: 4px 16px; border-left: 4px solid var(--accent); background: rgba(255, 255, 255, 0.5); }
+.prose > :last-child { margin-bottom: 0; }
+
+.lock { width: 16px; height: 16px; vertical-align: -2px; }
+.spinner { width: 18px; height: 18px; border: 3px solid var(--ink); border-right-color: transparent; border-radius: 50%; animation: spin 0.8s linear infinite; display: inline-block; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

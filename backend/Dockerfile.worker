@@ -1,0 +1,9 @@
+# Same source as the API, plus ffmpeg. Kept as its own image so the API
+# image stays small and a codec update never touches the web process.
+FROM node:20-alpine
+RUN apk add --no-cache ffmpeg
+WORKDIR /app
+COPY package.json ./
+RUN npm install --omit=dev
+COPY src ./src
+CMD ["node", "src/worker.js"]

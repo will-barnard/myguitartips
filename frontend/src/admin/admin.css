@@ -1,0 +1,20 @@
+/* Shared admin styles (imported once by AdminLayout). */
+.admin-page { padding: 28px 28px 60px; max-width: 1120px; }
+.admin-page h1 { font-size: 2rem; margin-bottom: 18px; }
+.admin-page h2 { font-size: 1.35rem; }
+.panel { background: var(--white); border: var(--line); border-radius: var(--radius); padding: 18px; margin-bottom: 18px; }
+.panel > h2:first-child, .panel > h3:first-child { margin-top: 0; }
+.status { font: 500 0.78rem var(--font-head); padding: 1px 8px; border: 1.5px solid var(--ink); border-radius: 999px; display: inline-block; white-space: nowrap; }
+.status.published, .status.active, .status.ready, .status.granted, .status.ok { background: var(--green); }
+.status.draft, .status.processing, .status.uploading, .status.queued, .status.pending { background: var(--yellow); }
+.status.archived, .status.failed, .status.revoked, .status.canceled { background: var(--pink); }
+.two-col { display: grid; gap: 18px; }
+@media (min-width: 900px) { .two-col { grid-template-columns: 1fr 1fr; } }
+.toolbar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
+.empty-state { padding: 28px; text-align: center; color: var(--muted); border: 2px dashed #999; border-radius: var(--radius); }
+.thumb { width: 72px; height: 48px; object-fit: cover; border: 1.5px solid var(--ink); border-radius: 4px; background: #222; }
+.thumb.blank { display: grid; place-items: center; color: #ddd; font-size: 0.7rem; font-family: var(--font-head); }
+.modal-back { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.45); z-index: 50; display: grid; place-items: center; padding: 20px; }
+.modal { background: var(--paper); border: var(--line); border-radius: var(--radius); box-shadow: var(--shadow-lg); width: min(860px, 100%); max-height: 88vh; overflow: auto; padding: 22px; }
+.saving-bar { position: sticky; top: 72px; z-index: 10; background: var(--paper); border-bottom: var(--line); padding: 10px 28px; display: flex; gap: 12px; align-items: center; margin: -28px -28px 20px; }
+.row.nowrap { flex-wrap: nowrap; gap: 4px; }

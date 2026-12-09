@@ -1,0 +1,120 @@
+# myguitartips.org on Beachhead.
+#
+#   frontend  nginx serving the Vue build, proxies /api to backend (public service)
+#   backend   Express API + in-process jobs (backups, sweeps). Must stay always-on:
+#             Stripe webhooks (phase 2) and the nightly backup run here.
+#   worker    same source as backend, built with ffmpeg; encodes uploaded video
+#             and resizes images. One job at a time, CPU-capped so it never
+#             starves the other client sites on this host.
+#   postgres  stateful service (see beachhead.json)
+#
+# Course media lives in Cloudflare R2 (the brothers' account), not on this host.
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: myguitartips
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    expose:
+      - "5432"
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+      TZ: America/Chicago
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: myguitartips
+      DB_USER: postgres
+      DB_PASSWORD: ${DB_PASSWORD}
+      # Listed here so they work as GLOBAL dashboard vars (Beachhead writes
+      # those to .env, which only reaches a container through substitution).
+      # A targeted var on the service also works and wins.
+      PUBLIC_URL: ${PUBLIC_URL:-https://myguitartips.org}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      EMAIL_FROM: ${EMAIL_FROM:-My Guitar Tips <hello@myguitartips.org>}
+      EMAIL_REPLY_TO: ${EMAIL_REPLY_TO:-}
+      R2_ACCOUNT_ID: ${R2_ACCOUNT_ID:-}
+      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
+      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
+      R2_PRIVATE_BUCKET: ${R2_PRIVATE_BUCKET:-mgt-private}
+      R2_PUBLIC_BUCKET: ${R2_PUBLIC_BUCKET:-mgt-public}
+      R2_PUBLIC_BASE_URL: ${R2_PUBLIC_BASE_URL:-https://media.myguitartips.org}
+      BREW_BUCKET_URL: ${BREW_BUCKET_URL:-}
+      BREW_BUCKET_KEY: ${BREW_BUCKET_KEY:-}
+      BREW_BUCKET_BACKUP_BUCKET: ${BREW_BUCKET_BACKUP_BUCKET:-backups}
+      BACKUP_HOUR: ${BACKUP_HOUR:-3}
+    expose:
+      - "3001"
+    networks: [internal]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.worker
+    restart: unless-stopped
+    command: ["node", "src/worker.js"]
+    # Only what encoding needs: the database (job queue) and R2.
+    environment:
+      NODE_ENV: production
+      TZ: America/Chicago
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: myguitartips
+      DB_USER: postgres
+      DB_PASSWORD: ${DB_PASSWORD}
+      R2_ACCOUNT_ID: ${R2_ACCOUNT_ID:-}
+      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
+      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
+      R2_PRIVATE_BUCKET: ${R2_PRIVATE_BUCKET:-mgt-private}
+      R2_PUBLIC_BUCKET: ${R2_PUBLIC_BUCKET:-mgt-public}
+      R2_PUBLIC_BASE_URL: ${R2_PUBLIC_BASE_URL:-https://media.myguitartips.org}
+      WORK_DIR: /tmp/mgt-work
+    # Encoding is bursty; cap it so a bulk upload of 30 drills doesn't slow
+    # every other site on the host. Raise if the host has headroom.
+    cpus: 1.5
+    volumes:
+      - worker_tmp:/tmp/mgt-work
+    networks: [internal]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    expose:
+      - "80"
+    networks: [internal]
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
+    name: myguitartips-postgres
+  worker_tmp:
+    name: myguitartips-worker-tmp
+
+networks:
+  internal:

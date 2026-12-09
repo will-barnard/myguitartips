@@ -1,0 +1,21 @@
+{
+  "name": "myguitartips-backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "myguitartips.org API + media worker. ESM so brew-bucket's drop-in client works unmodified.",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "worker": "node src/worker.js",
+    "dev": "node --watch src/server.js",
+    "test:e2e": "node test/e2e.mjs"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1187.0",
+    "@aws-sdk/s3-request-presigner": "^3.1187.0",
+    "express": "^4.21.2",
+    "pg": "^8.13.1"
+  }
+}
