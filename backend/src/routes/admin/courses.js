@@ -36,6 +36,8 @@ r.get('/courses/:courseId/publish-check', courseParam, ah(async (req, res) => {
 }));
 r.post('/courses/:courseId/publish', courseParam, ah(async (req, res) => res.json(await courses.publish(req.user, req.courseId))));
 r.post('/courses/:courseId/status', courseParam, json, ah(async (req, res) => res.json(await courses.setStatus(req.user, req.courseId, req.body.status))));
+r.get('/courses/:courseId/delete-check', courseParam, ah(async (req, res) => res.json({ blockers: await courses.deleteBlockers(req.courseId) })));
+r.delete('/courses/:courseId', courseParam, json, ah(async (req, res) => res.json(await courses.remove(req.user, req.courseId, req.body))));
 
 r.post('/courses/:courseId/chapters', courseParam, json, ah(async (req, res) => res.status(201).json(await courses.addChapter(req.courseId, req.body))));
 r.put('/courses/:courseId/chapters/order', courseParam, json, ah(async (req, res) => {

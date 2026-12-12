@@ -270,3 +270,46 @@ export async function setStatus(user, courseId, status) {
   await audit(user.id, `course.${status}`, 'course', courseId);
   return getForStaff(courseId);
 }
+
+// ── Deleting ───────────────────────────────────────────────────────────────
+// Only for courses nobody has: no access (active, revoked or waiting to be
+// claimed) and no order that ever included it. Anything a real student has
+// touched gets archived instead, so their lessons and our records survive.
+export async function deleteBlockers(courseId, c = null) {
+  const q = c ? c.query.bind(c) : query;
+  const { rows: [b] } = await q(
+    `SELECT (SELECT count(*)::int FROM entitlements WHERE course_id = $1) AS access,
+            (SELECT count(*)::int FROM pending_grants WHERE course_id = $1 AND claimed_at IS NULL AND revoked_at IS NULL) AS pending,
+            (SELECT count(*)::int FROM order_items WHERE $1 = ANY(course_ids)) AS orders`,
+    [courseId],
+  );
+  const reasons = [];
+  if (b.access) reasons.push(`${b.access} student${b.access === 1 ? ' has' : 's have'} had access`);
+  if (b.pending) reasons.push(`${b.pending} access invite${b.pending === 1 ? ' is' : 's are'} waiting to be claimed`);
+  if (b.orders) reasons.push(`it appears in ${b.orders} order${b.orders === 1 ? '' : 's'}`);
+  return reasons;
+}
+
+export async function remove(user, courseId, { confirmTitle }) {
+  return tx(async (c) => {
+    const { rows: [course] } = await c.query('SELECT id, title, slug FROM courses WHERE id = $1 FOR UPDATE', [courseId]);
+    if (!course) throw notFound('No such course');
+    if (String(confirmTitle || '').trim() !== course.title) throw badRequest('Type the course title exactly to confirm');
+    const reasons = await deleteBlockers(courseId, c);
+    if (reasons.length) throw conflict(`Can’t delete: ${reasons.join('; ')}. Archive it instead.`);
+    // Files: soft-delete so the worker purges them from R2 after 30 days
+    // (and they stay recoverable until then).
+    const { rowCount: files } = await c.query(
+      'UPDATE assets SET deleted_at = now(), updated_at = now() WHERE course_id = $1 AND deleted_at IS NULL', [courseId]);
+    // Products that unlock only this course go too; bundles just lose it.
+    const { rowCount: products } = await c.query(
+      `DELETE FROM products WHERE id IN (
+         SELECT pc.product_id FROM product_courses pc WHERE pc.course_id = $1
+           AND NOT EXISTS (SELECT 1 FROM product_courses o WHERE o.product_id = pc.product_id AND o.course_id <> $1))`,
+      [courseId]);
+    // Chapters, teachers, product links and progress cascade.
+    await c.query('DELETE FROM courses WHERE id = $1', [courseId]);
+    await audit(user.id, 'course.delete', 'course', courseId, { title: course.title, slug: course.slug, files, products }, c);
+    return { deleted: true, files, products };
+  });
+}

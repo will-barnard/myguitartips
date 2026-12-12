@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { get, post, put, del, fmtDateTime } from '../api.js';
+import { api, get, post, put, del, fmtDateTime } from '../api.js';
 import { useAuth } from '../stores/auth.js';
 import RichEditor from './RichEditor.vue';
 import AssetField from './AssetField.vue';
@@ -70,6 +70,24 @@ async function removeChapter(ch) {
   if (!confirm(`Delete “${ch.title}” and its ${ch.block_count} blocks? Students keep seeing it until you publish again.`)) return;
   await del(`/admin/chapters/${ch.id}`);
   await load();
+}
+// Delete: only offered when nobody has the course; otherwise the server
+// says why and we point to Archive.
+const delOpen = ref(false);
+const delBlockers = ref([]);
+const delTitle = ref('');
+const delError = ref('');
+async function openDelete() {
+  delError.value = ''; delTitle.value = '';
+  delBlockers.value = (await get(`/admin/courses/${id}/delete-check`)).blockers;
+  delOpen.value = true;
+}
+async function confirmDelete() {
+  delError.value = '';
+  try {
+    await api(`/admin/courses/${id}`, { method: 'DELETE', body: { confirmTitle: delTitle.value } });
+    router.replace('/admin/courses');
+  } catch (e) { delError.value = e.message; }
 }
 const ACCENTS = [['cyan', 'Cyan (blue book)'], ['yellow', 'Yellow'], ['green', 'Green'], ['pink', 'Pink']];
 const statusNote = computed(() => {
@@ -157,9 +175,32 @@ const statusNote = computed(() => {
         <button class="btn primary" :disabled="busy">Save details</button>
         <span class="spacer" />
         <button v-if="course.status === 'published'" type="button" class="btn small danger" @click="setStatus('archived')">Archive</button>
+        <button type="button" class="btn small ghost" @click="openDelete">Delete course…</button>
         <RouterLink :to="`/lessons/${course.slug}`" class="btn small" target="_blank">Sales page</RouterLink>
       </div>
     </form>
+
+    <div v-if="delOpen" class="modal-back" @click.self="delOpen = false">
+      <form class="modal" style="max-width:520px" @submit.prevent="confirmDelete">
+        <h2>Delete “{{ course.title }}”?</h2>
+        <template v-if="delBlockers.length">
+          <div class="alert warn">This course can’t be deleted because {{ delBlockers.join('; ') }}. Archive it instead — it leaves the site and nobody loses access.</div>
+          <div class="row">
+            <button v-if="course.status === 'published'" type="button" class="btn danger" @click="delOpen = false; setStatus('archived')">Archive instead</button>
+            <button type="button" class="btn" @click="delOpen = false">Close</button>
+          </div>
+        </template>
+        <template v-else>
+          <p>This removes the course, all {{ course.chapters.length }} chapters, and any products that only unlock it. Its uploaded files are deleted from storage after 30 days. This can’t be undone from the admin.</p>
+          <div v-if="delError" class="alert error">{{ delError }}</div>
+          <div class="field"><label>Type the course title to confirm</label><input v-model="delTitle" type="text" :placeholder="course.title" autocomplete="off" /></div>
+          <div class="row">
+            <button class="btn danger" :disabled="delTitle.trim() !== course.title">Delete forever</button>
+            <button type="button" class="btn" @click="delOpen = false">Cancel</button>
+          </div>
+        </template>
+      </form>
+    </div>
   </div>
   <div v-else class="admin-page"><div v-if="error" class="alert error">{{ error }}</div><span v-else class="spinner" /></div>
 </template>
